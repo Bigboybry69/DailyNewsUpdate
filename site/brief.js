@@ -6,7 +6,9 @@ const topics = {
   'DV Lottery': /diversity (?:immigrant )?visa|\bdv[- ]?20\d\d\b/i
 }
 // Match the subject of the document, not the search that returned it.
+const firstPublication='2025-01-01'
 function matchingPaths(row){
+  if(!row.publication_date || row.publication_date<firstPublication)return []
   const title=row.title||''
   const text=title+' '+(row.abstract||'')
   if(!title.trim() || row.relevant===false || /no (?:clear )?match|does not match your profile/i.test(row.impact||''))return []

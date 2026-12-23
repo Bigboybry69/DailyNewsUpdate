@@ -27,9 +27,10 @@ with sync_playwright() as playwright:
              record('Labor certification EB-3','Rule','2099-01-01'),
              record('Suspension of diversity visa issuance','Notice'),
              record('Nonimmigrant visa guidance','Notice'),record('Fishing restrictions','Notice')]
-    items[2]['publication_date']='2020-01-01'
-    items[1]['publication_date']='2020-02-01'
-    items[3]['publication_date']='2019-01-01'
+    items[2]['publication_date']='2025-01-01'
+    items[1]['publication_date']='2025-02-01'
+    items[3]['publication_date']='2025-01-01'
+    items.append(dict(record('Weighted selection H-1B','Rule','2098-01-01'),publication_date='2024-12-31',html_url='https://www.federalregister.gov/old'))
     page.route(api, lambda route: route.fulfill(json={'results':items}))
     page.click('#refresh')
     page.wait_for_selector('.proposal')
@@ -52,11 +53,14 @@ with sync_playwright() as playwright:
     page.click('#scope')
     page.click("#more")
     assert page.locator('article').count()==4
+    assert 'Weighted selection' not in page.inner_text('#list')
+    assert page.locator('#policies tbody tr').first.locator('td').inner_text()=='Unverified'
+    assert 'Jan 1, 2025' in page.inner_text('#list')
     assert 'Fishing' not in page.inner_text('#list')
     assert 'Nonimmigrant visa guidance' not in page.inner_text('#list')
-    assert page.evaluate("matchingPaths({title:'Curricular Practical Training for students'})")==['F-1']
-    assert page.evaluate("matchingPaths({title:'Permanent labor certification program'})")==['EB-3']
-    assert not page.evaluate("matchingPaths({title:'H-1B registration information collection'})")
+    assert page.evaluate("matchingPaths({publication_date:'2025-01-01',title:'Curricular Practical Training for students'})")==['F-1']
+    assert page.evaluate("matchingPaths({publication_date:'2025-01-01',title:'Permanent labor certification program'})")==['EB-3']
+    assert not page.evaluate("matchingPaths({publication_date:'2025-01-01',title:'H-1B registration information collection'})")
     assert 'Suspension notice' in page.inner_text('#list')
     page.click('#scope')
     for width in [320,375,430,1100]:
@@ -73,6 +77,7 @@ with sync_playwright() as playwright:
     page.click('article button')
     page.evaluate("""() => {
         const saved=JSON.parse(localStorage.getItem('visa-saved'))
+        saved.push({...saved[0],publication_date:'2024-12-31',html_url:'https://www.federalregister.gov/old'})
         saved.push({...saved[0],impact:'No clear match to your student profile.',html_url:'https://www.federalregister.gov/stale'})
         localStorage.setItem('visa-saved',JSON.stringify(saved))
     }""")

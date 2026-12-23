@@ -163,7 +163,7 @@ async function get(url){
 async function direct(){
   const results={}
   await Promise.all(Object.entries(queries).map(async ([name,term])=>{
-    const p=new URLSearchParams({'conditions[term]':term,order:'newest',per_page:30})
+    const p=new URLSearchParams({'conditions[publication_date][gte]':firstPublication,'conditions[term]':term,order:'newest',per_page:30})
     for(const field of 'title abstract html_url type publication_date effective_on comments_close_on dates'.split(' '))p.append('fields[]',field)
     try{results[name]=(await get('https://www.federalregister.gov/api/v1/documents.json?'+p)).results}catch{results[name]=null}
   }))

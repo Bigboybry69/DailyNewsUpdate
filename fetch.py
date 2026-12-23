@@ -15,7 +15,7 @@ fields = "title abstract html_url type publication_date effective_on comments_cl
 
 def load(topic):
     params = {"conditions[term]": terms[topic], "order": "newest",
-              "per_page": 30, "fields[]": fields}
+              "conditions[publication_date][gte]": "2025-01-01", "per_page": 30, "fields[]": fields}
     url = "https://www.federalregister.gov/api/v1/documents.json?" + urlencode(params, doseq=True)
     try:
         with urlopen(url, timeout=25) as response:
@@ -35,6 +35,8 @@ def latest_bulletin():
         for path in links:
             try:
                 month = datetime.strptime(path.split("-for-")[-1], "%B-%Y.html")
+                if month.year < 2025:
+                    continue
                 editions[month] = base + path
             except ValueError:
                 continue

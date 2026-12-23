@@ -29,7 +29,7 @@ function renderPolicies(today){
     let url=search, text='Unverified', tone='', stamp=''
     if(!pattern){
       url=guides['EB-3'][2]['Visa Bulletin']
-      if(bulletin && /^https:\/\/travel\.state\.gov\/content\/travel\/en\/legal\/visa-law0\/visa-bulletin\//.test(bulletin.url)){
+      if(bulletin && Number(bulletin.month?.slice(-4))>=2025 && /^https:\/\/travel\.state\.gov\/content\/travel\/en\/legal\/visa-law0\/visa-bulletin\//.test(bulletin.url)){
         url=bulletin.url
         text='Published'
         tone='past'
