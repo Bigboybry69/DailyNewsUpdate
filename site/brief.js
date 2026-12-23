@@ -1,6 +1,7 @@
 // Match only explicit references. A search hit alone may just be a footnote.
 const topics = {
-  'F-1': /\bf[- ]?1\b.{0,40}(?:student|visa|nonimmigrant|status)|optional practical training|stem opt|curricular practical training|cap[- ]gap|duration of status.{0,120}student/i,
+  "Immigration law": /nonimmigrant (visa|student|worker)|employment.based immigration|student visa/i,
+  'F-1': /student.{0,35}F-1\b|\bf[- ]?1\b.{0,40}(?:student|visa|nonimmigrant|status)|optional practical training|stem opt|curricular practical training|cap[- ]gap|duration of status.{0,120}student/i,
   'H-1B': /\bh[- ]?1b\b|specialty occupation/i,
   'EB-3': /\beb[- ]?3\b|employment.based third preference|permanent labor certification|immigrant petition for alien workers/i,
   'DV Lottery': /diversity (?:immigrant )?visa|\bdv[- ]?20\d\d\b/i
@@ -16,6 +17,7 @@ const actions = [
   [/labor certification/i,'Employer sponsorship paperwork','If you have an EB-3 sponsor, ask when your labor certification expires and when they plan to file.']
 ]
 const advice = {
+  "Immigration law":"Check which visa categories the agency names before changing plans.",
   'F-1':'Ask your school if this affects your I-20, travel plans or permission to work.',
   'H-1B':'If you need sponsorship after graduation, ask your employer which filing cycle this covers.',
   'EB-3':'If you have a sponsor, check your priority date against the monthly Visa Bulletin.',
@@ -41,7 +43,7 @@ function plainSummary(row,text){
 function brief(row){
   const text = (row.title+' '+(row.abstract||'')).replace(/\s+/g,' ')
   const matches = Object.keys(topics).filter(t=>topics[t].test(text))
-  const topic = matches.find(t=>topics[t].test(row.title)) || matches[0] || row.topic.split(' · ')[0]
+  const topic = matches.find(t=>t!=="Immigration law" && topics[t].test(row.title)) || matches.find(t=>t!=="Immigration law") || matches[0] || row.topic.split(' · ')[0]
   const procedural = /agency information collection|paperwork reduction act|extension of a currently approved collection|emergency employment authorization for|severe economic hardship|suspension of employment authorization requirements|sanctions|meeting of|privacy act of 1974/i.test(row.title)
   const foreignRelief = /(?:citizens|nationals|residents|citizen|national) of |(?:F-1|nonimmigrant) students? from /i.test(text) && !/taiwan/i.test(text)
   const relevant = row.historical || (matches.length && !procedural && !foreignRelief)

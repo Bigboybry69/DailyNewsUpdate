@@ -13,13 +13,9 @@ const guides = {
   'DV Lottery':['Diversity Visa entry & results','Check the specific program year for Taiwan eligibility and entry dates. Eligibility generally depends on birthplace. Keep your confirmation number private and check selection through the official portal. Selection does not guarantee a visa.',
     {'Yearly instructions':state+'immigrate/diversity-visa-program-entry/diversity-visa-instructions.html','Entry & status':'https://dvprogram.state.gov/'}]
 }
-const archive = [
-  ['F-1','2016-03-11','2016-05-10','STEM OPT extension','DHS established a 24-month STEM OPT extension for qualifying students and introduced a formal training plan.','81-FR-13040'],
-  ['H-1B','2024-12-18','2025-01-17','H-1B modernization and F-1 cap-gap changes','DHS revised specialty occupation requirements and extended cap-gap protections for certain F-1 students with qualifying petitions.','89-FR-103054'],
-  ['EB-3','2007-05-17','2007-07-16','Labor certification validity','Labor Department rules introduced a 180-day filing window for newly approved permanent labor certifications used in immigrant petitions.','72-FR-27904'],
-  ['DV Lottery','2019-06-05','2019-06-05','Historical DV passport requirement','The State Department introduced a passport requirement for many entrants. A court later vacated this rule. Check this year’s instructions for current requirements.','84-FR-25989']
-].map(([topic,publication_date,effective_on,title,abstract,id])=>({topic,publication_date,effective_on,title,abstract,html_url:'https://www.federalregister.gov/citation/'+id,type:'Rule',historical:true}))
-let everything=false, limit=3
+guides['Immigration law']=['Immigration policy','Check agency alerts for changes that affect multiple visa categories.',{'USCIS alerts':uscis+'newsroom/alerts','Federal Register':'https://www.federalregister.gov/'}]
+let missingTopics=[]
+let everything=false, limit=5
 let category='All', saved=false, records=[], info='', busy=false
 const bookmarks=JSON.parse(localStorage.getItem('visa-saved')||'[]')
 function add(parent,tag,text){
@@ -40,59 +36,84 @@ function kind(row){
 function date(str){
   return new Date(str+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})
 }
+function policy(row,today){
+  if(row.historical)return [4,'Archive','']
+  if(kind(row)===2)return [2,'Proposed','proposal']
+  if(/^(?:temporary )?suspension of|^stay of (?:the )?effective date/i.test(row.title))return [3,'Suspension notice','block']
+  if(kind(row)===1){
+    if(row.effective_on>today)return [1,'Final · scheduled','final']
+    if(row.effective_on && row.effective_on<=today)return [1,'Final · date reached','past']
+    return [1,'Final published','final']
+  }
+  return [4,'Unconfirmed','']
+}
 function render(){
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+  const cutoff=new Date(Date.parse(today)-29*86400000).toISOString().slice(0,10)
+  const compact=!saved&&!everything
   $('#saved').ariaPressed=String(saved)
   $('nav').replaceChildren()
   for(const name in guides){
     const button=add($('nav'),'button',name)
     button.ariaPressed=String(category===name)
-    button.onclick=()=>{category=name;limit=3;render()}
+    button.onclick=()=>{category=name;limit=5;render()}
   }
   const [title,body,links]=guides[category]
   const guide=$('#guide')
   guide.replaceChildren()
   add(guide,'summary',title+' & links')
   add(guide,'p',body)
-  for(const [label,url] of Object.entries(links)) link(guide,label,url)
-  $('#heading').textContent=saved?'Saved updates':everything?'All records':'For you'
-  $('#status').textContent=saved?'Saved copies can become outdated. Check the original source.':info
+  for(const [label,url] of Object.entries(links))link(guide,label,url)
+  $('#heading').textContent=saved?'Saved':everything?'All records':'Last 30 days'
+  $('#status').textContent=saved?'Saved copies may be outdated.':info
+  $('#scope').hidden=saved
+  $('#scope').textContent=everything?'Recent updates':'All records'
   const list=$('#list')
   list.replaceChildren()
-  $('#scope').hidden=saved
-  $('#scope').textContent=everything?'Back to For you':'Show all records'
-  const seen=new Set()
-  const type=$('select').selectedIndex
+  const filter=$('select').selectedIndex
+  const shown=new Set()
+  const candidates=[]
   for(const row of saved?bookmarks:records){
-    if(category!=='All' && !row.topic.split(' · ').includes(category))continue
-    if(type && type!==kind(row) || seen.has(row.html_url))continue
+    const paths=row.topic.split(' · ')
+    if(category!=='All'&&!paths.includes(category))continue
+    const status=policy(row,today)
+    if(filter && filter!==status[0])continue
     const item=brief(row)
-    if(!saved && !everything && !item.relevant)continue
-    seen.add(row.html_url)
-    if(seen.size>limit)continue
+    if(compact && (!item.relevant || row.historical || ![row.publication_date,row.effective_on,row.comments_close_on].some(d=>d>=cutoff&&d<=today)))continue
+    candidates.push({row,status,item,paths})
+  }
+  if(compact && category==='All'){
+    const first=[],rest=[]
+    for(const entry of candidates){
+      const fresh=entry.paths.some(p=>!shown.has(p))
+      ;(fresh?first:rest).push(entry)
+      entry.paths.forEach(p=>shown.add(p))
+    }
+    candidates.splice(0,candidates.length,...first,...rest)
+  }
+  for(const {row,status,item} of candidates.slice(0,limit)){
     const article=add(list,'article','')
     const top=add(article,'div','')
-    top.className='top'
-    const k=kind(row)
-    const badge=add(top,'span',['','Final rule','Proposed rule','Notice / other'][k])
-    badge.className=['','tag','tag proposal','tag notice'][k]
-    add(top,'small',row.topic+(row.historical?' · Archive':''))
+    top.className='row'
+    add(top,'b',row.topic)
+    const badge=add(top,'span',status[1])
+    badge.className='tag '+status[2]
     add(article,'h3',item.summary)
-    const impact=add(article,'p','')
-    impact.className='impact'
-    add(impact,'b','For you · ')
-    impact.append(item.impact)
     const lines=['Published '+date(row.publication_date)]
-    if(k===1)lines.push(row.effective_on?'Stated effective date '+date(row.effective_on):'Effective date — check source')
-    if(row.comments_close_on)lines.push('Comments due '+date(row.comments_close_on))
-    add(article,'p',lines.join(' · ')).className='dates'
-    const bottom=add(article,'div','')
-    bottom.className='bottom'
-    const details=add(bottom,'details','')
+    if(kind(row)===1)lines.push(row.effective_on?'Listed start '+date(row.effective_on):'Start date unverified')
+    if(row.comments_close_on)lines.push((row.comments_close_on<today?'Comment deadline ':'Comments due ')+date(row.comments_close_on))
+    add(article,'small',lines.join(' · '))
+    if(status[0]===1 && !(row.effective_on>today))add(article,'p','Current enforcement unverified.')
+    if(status[0]===3)add(article,'p','Check scope and duration in the notice.')
+    add(article,'p','For you · '+item.impact)
+    const details=add(article,'details','')
     add(details,'summary','Details & source')
     add(details,'h4',row.title)
     if(row.abstract)add(details,'p',row.abstract)
     if(row.dates)add(details,'p',row.dates)
-    link(details,'Federal Register',row.html_url)
+    const bottom=add(details,'div','')
+    bottom.className='row'
+    link(bottom,'Federal Register',row.html_url)
     const index=bookmarks.findIndex(b=>b.html_url===row.html_url)
     add(bottom,'button',index<0?'Save':'Unsave').onclick=()=>{
       if(index<0)bookmarks.unshift(row)
@@ -101,10 +122,15 @@ function render(){
       render()
     }
   }
-  $('#more').hidden=seen.size<=limit
-  if(!seen.size)add(list,'p',saved?'No saved documents match this view.':'No matches in this view. Try all records or check the agency links below.')
+  $('#more').hidden=candidates.length<=limit
+  if(compact&&!filter){
+    const quiet=Object.keys(queries).filter(t=>(category==='All'||t===category)&&
+      !missingTopics.includes(t)&&!candidates.some(c=>c.paths.includes(t)))
+    if(quiet.length)add(list,'p','No recent matches · '+quiet.join(', '))
+  }
+  if(!list.children.length)add(list,'p',saved?'No saved updates here.':!records.length?'Check the official links below.':'No matches for this filter.')
 }
-const queries={'F-1':'"F-1" "student"','H-1B':'"H-1B"','EB-3':'"EB-3"','DV Lottery':'"diversity visa"'}
+const queries={'F-1':'"F-1" "student"','H-1B':'"H-1B"','EB-3':'"EB-3"','DV Lottery':'"diversity visa"','Immigration law':'"immigration" "nonimmigrant"'}
 async function get(url){
   const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)})
   if(!res.ok)throw Error(res.status)
@@ -131,7 +157,12 @@ function show(data){
       else rows.set(item.html_url,{...item,topic})
     }
   }
-  if(!rows.size)return false
+  if(missing.length===Object.keys(queries).length)return false
+  missingTopics=missing
+  for(const row of rows.values()){
+    const matches=Object.keys(topics).filter(t=>topics[t].test(row.title+' '+(row.abstract||'')))
+    if(matches.length)row.topic=matches.length>1?matches.filter(t=>t!=='Immigration law').join(' · '):matches[0]
+  }
   records=[...rows.values()].sort((a,b)=>b.publication_date.localeCompare(a.publication_date))
   const checked=new Date(data.checked)
   info=(Date.now()-checked>86400000?'Older snapshot · ':'')+'Federal Register checked '+checked.toLocaleString()+(missing.length?' · Unavailable: '+missing.join(', '):'')
@@ -143,15 +174,15 @@ async function refresh(manual=false){
   busy=true
   $('#refresh').disabled=true
   $('#date').textContent=new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
-  records=[...archive].sort((a,b)=>b.publication_date.localeCompare(a.publication_date))
-  info='Checking for updates · Historical examples below'
+  records=[];missingTopics=Object.keys(queries)
+  info='Checking for updates…'
   render()
   let snapshot={}
   try{snapshot=await get('news.json')}catch{}
   const loaded=show(snapshot)
   if(manual||!loaded||Date.now()-Date.parse(snapshot.checked)>3600000||Object.keys(queries).some(t=>!snapshot.results?.[t])){
     if(!show(await direct())){
-      info=loaded?'Refresh failed · '+info:'Live feed unavailable. Historical examples only. Use the agency links above for current rules.'
+      info=loaded?'Refresh failed · '+info:'Live feed unavailable. Current changes unknown.'
     }
   }
   busy=false
@@ -160,9 +191,9 @@ async function refresh(manual=false){
 }
 $('#install').onclick=()=>$('#help').showModal()
 $('#saved').onclick=()=>{saved=!saved;render()}
-$('#scope').onclick=()=>{everything=!everything;limit=3;render()}
-$('#more').onclick=()=>{limit+=3;render()}
-$('select').onchange=()=>{limit=3;render()}
+$('#scope').onclick=()=>{everything=!everything;limit=5;render()}
+$('#more').onclick=()=>{limit+=5;render()}
+$('select').onchange=()=>{limit=5;render()}
 $('#refresh').onclick=()=>refresh(true)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 refresh()

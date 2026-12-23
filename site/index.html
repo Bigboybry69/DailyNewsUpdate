@@ -1,93 +1,67 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1019">
 <title>Newsly</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <style>
 *{box-sizing:border-box}
-body{margin:auto;padding:0 5% 60px;max-width:1100px;background:#faf9f5;color:#142e45;font:16px system-ui}
-header,nav,article,footer{display:flex;align-items:center;gap:10px}
-header{height:80px}header img{width:38px;border-radius:12px}
-strong{font:bold 24px Georgia;letter-spacing:-1px;margin-right:auto}
-button,a{color:inherit;cursor:pointer;text-decoration:none}
-button{background:none;border:1px solid #d5d8d8;border-radius:24px;min-height:44px;padding:0 16px;font:600 14px system-ui}
-button:hover,a:hover{color:#bd4524}
-button[aria-pressed=true],#done{background:#142e45;color:white;border-color:#142e45}
-section{background:linear-gradient(90deg,#142e45cc,transparent 80%),url(sky.svg) center right/cover;border-radius:22px;height:clamp(210px,32vw,340px);display:flex;flex-direction:column;justify-content:end;padding:5%;color:white}
-h1,h2,h3{font-family:Georgia;margin:0}
-h1{font-size:clamp(38px,6vw,74px);letter-spacing:-.05em;font-weight:400}
-#date,small{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700}
-nav{overflow:auto;scrollbar-width:none;padding:22px 0;white-space:nowrap}
-h2{font-size:28px;letter-spacing:-1px}
-article{border-top:1px solid #d5d8d8;padding:20px 0;gap:18px}
-article a{flex:1}
-h3{font-size:clamp(20px,3vw,27px);margin-top:6px;line-height:1.2}
-small{color:#58687a;letter-spacing:.7px}
-span{font:italic 26px Georgia;color:#b44728}
-p,footer{color:#58687a;font-size:14px;line-height:1.5}
-footer{justify-content:space-between;margin-top:24px}
-dialog{border:0;border-radius:18px;color:inherit;width:min(370px,90%);padding:24px}
-dialog::backdrop{background:#102537aa}
-label{display:flex;gap:12px;align-items:center;height:44px}
-input{width:20px;height:20px;accent-color:#142e45}
-#done{width:100%;margin-top:14px}
-@media(max-width:540px){header{height:72px;gap:6px}strong{font-size:21px}button{padding:0 12px}header img{width:31px}article{gap:10px}section{background-position:right center}#date{letter-spacing:1px;font-size:11px}}
-</style>
-<style>
-body{max-width:1020px}
-section{height:clamp(180px,24vw,250px);background-image:linear-gradient(90deg,#102a42df,transparent 95%),url(sky.svg)}
-h1{font-size:clamp(39px,5vw,60px)}
-#date{margin-bottom:8px}
-#guide{background:#e6efed;border-radius:16px;padding:18px 21px;margin-bottom:24px}
-#guide p{color:#284956;margin:6px 0}
-#guide a,details a{display:inline-block;margin:6px 16px 4px 0;color:#006358;font-weight:650;font-size:14px;text-decoration:underline;text-underline-offset:4px}
-#guide h3{margin:0;font-size:21px}
-select{padding:10px;font:15px system-ui;border:1px solid #ccd4dc;border-radius:12px;background:white;color:inherit;min-height:44px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-article{display:block;padding:24px 0}
-article p{max-width:75ch;color:#364d60;font-size:16px;overflow-wrap:anywhere}
-article h3{margin-top:12px;line-height:1.22}
-article small{font-size:11px}
-.tag{font:600 12px system-ui;color:#15624f;background:#daefe6;border-radius:6px;padding:6px 9px}
-.proposal{background:#fbe6c9;color:#854009}
-.notice{background:#e3e9f0;color:#364d60}
-.dates{font-size:14px;font-weight:600;line-height:1.8}
-summary{cursor:pointer;padding:10px 0;font-size:14px;font-weight:bold}
-article a{display:inline-block;color:#006358;font-weight:bold;font-size:14px;padding:12px 0}
-#status{margin:0 0 16px}
-nav{flex-wrap:wrap;gap:6px}
-nav button{padding:0 12px}
-@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:0 4px}nav button:last-child{grid-column:1/-1}h2{font-size:23px}select{font-size:16px}header button{font-size:13px;padding:0 10px}}
-</style>
-<style>
-/* short cards */
-section{height:clamp(130px,20vw,200px)}
-#guide{margin:20px 0 0;padding:6px 15px}
-article{background:white;border:1px solid #dde4e4;border-radius:16px;margin:12px 0;padding:16px}
-article h3{font:600 18px/1.35 system-ui;overflow-wrap:anywhere}
-article .impact{background:#eaf4f0;border-radius:10px;padding:12px;color:#164c45;margin:12px 0;font-size:15px}
-article .dates,#status{font-size:12px;line-height:1.5;margin:10px 0}
-article details{flex:1;min-width:0;overflow-wrap:anywhere}
-article summary{min-height:44px;color:#006358}
-article .bottom{align-items:flex-start;display:flex;gap:8px}
-#scope,#more{margin:4px 6px 4px 0}
+:root{color-scheme:dark;background:#0b1019;color:#f4f7ff;font:16px/1.4 system-ui}
+body{max-width:760px;margin:auto;padding:12px 16px 48px}
+header,.row,footer,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{margin-bottom:22px}
+img{width:34px;border-radius:11px}
+strong{font-size:23px;letter-spacing:-1px;margin-right:auto}
+button,select{font:600 14px system-ui;background:#182231;border:1px solid #2d3a4e;color:#edf3ff;border-radius:12px;padding:0 12px;min-height:44px;cursor:pointer}
+button[aria-pressed=true]{background:#a7ccff;color:#081729;border-color:transparent}
+button:disabled{opacity:.6}
+h1{font-size:clamp(26px,5vw,34px);margin:0;letter-spacing:-1px}
+p,footer,small{font-size:13px;color:#afbdd2;margin:5px 0}
+#date{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;color:#99c5ff;font-weight:700}
+nav{gap:5px;margin:16px 0 12px}
+nav button{flex:1;padding:0 6px;white-space:nowrap}
+.row,footer{justify-content:space-between}
+select{font-size:16px;font-weight:400;max-width:59%}
+#status{margin:10px 0 14px}
+article,dialog{background:#151e2c;border:1px solid #283549;border-radius:16px;padding:14px 16px;margin:9px 0}
+article b{font-size:16px}
+article p{font-size:14px}
+h3{margin:8px 0 3px;font-size:17px;line-height:1.3;letter-spacing:-.25px}
+.tag{color:#c2ccdc;background:#293549;border-radius:7px;font-size:12px;font-weight:700;padding:4px 8px}
+.proposal{background:#402d18;color:#ffbf71}
+.final{background:#183459;color:#9cccff}
+.past{background:#193835;color:#91e1d5}
+.block{background:#46252f;color:#ff9d9d}
+summary{cursor:pointer;padding:11px 0;font-size:14px;color:#aacfff;font-weight:600}
+article details{margin-bottom:-8px;overflow-wrap:anywhere}
+details p{margin:8px 0}
+a{display:inline-block;color:#abd3ff;font-size:14px;padding:12px 12px 12px 0}
+#guide{margin-top:16px;border-top:1px solid #283549}
+footer{margin-top:16px}
+dialog{margin:auto;width:min(360px,92%)}
+dialog::backdrop{background:#000a}
+#more{width:100%}
+@media(max-width:540px){nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{font-size:13px}header button{padding:0 9px}article{padding:12px}nav button:last-child{white-space:normal}}
 </style>
 <header><img src="icon.png" alt=""><strong>Newsly</strong><button id="saved">Saved</button><button id="refresh">Refresh</button></header>
-<section><div id="date"></div><h1>Visa updates</h1><div>Taiwan · U.S. student edition</div></section>
+<div id="date"></div><h1>Immigration watch</h1>
+<p>Taiwan · U.S. student edition</p>
 <nav aria-label="Visa category"></nav>
-
 <main>
-<div class="top"><h2 id="heading">Policy tracker</h2>
-<select aria-label="Document type"><option>All documents</option><option>Final rules</option><option>Proposals</option><option>Notices</option></select></div>
+<div class="row"><b id="heading">Last 30 days</b>
+<select aria-label="Policy status"><option>All statuses</option><option>Final published</option><option>Proposed</option><option>Suspension notice</option><option>Unconfirmed</option></select></div>
 <p id="status" role="status"></p>
 <div id="list"></div>
 <button id="more" hidden>More updates</button>
-<button id="scope">Show all records</button>
 <details id="guide"></details>
-<details><summary>How Newsly works</summary><p>Newsly picks short excerpts and suggests next steps by topic. It can miss updates or misread who qualifies. Proposals can change. A final rule’s published date may differ from its effective date, and courts or later rules can delay it. Verify with the agency or your school before acting.</p></details></main>
-<footer>Newsly<button id="install">Add to iPhone</button></footer>
-<dialog id="help"><h2>Add to iPhone</h2><p>Open this page in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add.</p><form method="dialog"><button>Close</button></form></dialog>
+<details><summary>What’s confirmed?</summary>
+<p>Final published means the agency issued a rule. Its stated start date can change. A passed date alone cannot confirm enforcement.</p>
+<p>Proposed means the proposal itself does not change your obligations. A suspension notice may cover only part of a rule. Unconfirmed means the legal effect needs checking.</p>
+<p>Newsly searches Federal Register documents. It can miss court orders, legislation, visa bulletins and agency alerts. Confirm your case with your school or immigration counsel.</p></details>
+</main>
+<footer><button id="scope">All records</button><button id="install">Add to iPhone</button></footer>
+<dialog id="help"><h2>Add to iPhone</h2><p>Open Newsly in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add.</p><form method="dialog"><button>Close</button></form></dialog>
 <script src="brief.js"></script><script src="app.js"></script></html>

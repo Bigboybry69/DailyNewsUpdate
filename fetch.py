@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 terms = {"F-1": '"F-1" "student"', "H-1B": '"H-1B"',
-         "EB-3": '"EB-3"', "DV Lottery": '"diversity visa"'}
+         "EB-3": '"EB-3"', "DV Lottery": '"diversity visa"', "Immigration law": '"immigration" "nonimmigrant"'}
 fields = "title abstract html_url type publication_date effective_on comments_close_on dates".split()
 
 def load(topic):
@@ -21,7 +21,7 @@ def load(topic):
         return None
 
 if __name__ == "__main__":
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(5) as pool:
         results = dict(zip(terms, pool.map(load, terms)))
     if not any(results.values()):
         raise SystemExit("No records retrieved. Retaining previous deployment.")
