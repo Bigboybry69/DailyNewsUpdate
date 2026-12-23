@@ -79,6 +79,7 @@ function render(){
     const status=policy(row,today)
     if(filter && filter!==status[0])continue
     const item=brief(row)
+    if(item?.relevant!==true || !item.impact?.trim() || /no (clear )?match/i.test(item.impact))continue
     candidates.push({row,status,item,paths})
   }
   let visible=candidates.slice(0,limit)

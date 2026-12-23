@@ -9,8 +9,10 @@ const topics = {
 function matchingPaths(row){
   const title=row.title||''
   const text=title+' '+(row.abstract||'')
+  if(!title.trim() || row.relevant===false || /no (?:clear )?match|does not match your profile/i.test(row.impact||''))return []
+  if(/(?:H-4|H-2[AB]|F-2|J-1|EB-[1245])\b/i.test(title) && !Object.values(topics).some(pattern=>pattern.test(title)))return []
   if(row.historical || /collection|information request|comment request|routine review|OMB approval|petition for exemption|privacy act|paperwork reduction|meeting of|sanctions|severe economic hardship|special student relief|suspension of employment authorization requirements|emergency employment authorization|temporary protected status|kindergarten|elementary school|secondary school/i.test(title))return []
-  if(/(?:citizens?|nationals?|residents?) of |students? from /i.test(title) && !/taiwan/i.test(title))return []
+  if(/(?:citizens?|nationals?|residents?) of |students? from /i.test(text) && !/taiwan/i.test(text))return []
   const matches=Object.keys(topics).filter(t=>topics[t].test(text))
   return matches.filter(t=>{
     const direct=topics[t].test(title)
@@ -74,5 +76,7 @@ function brief(row){
   let impact = rule?.[2] || advice[topic]
   if(kind(row)===2)impact='This proposal alone does not change your options.'
   if(row.historical)impact='Check current guidance before acting.'
-  return {summary,impact}
+  return {summary,impact,relevant:matchingPaths(row).length>0}
 }
+
+if(typeof module!=="undefined")module.exports={matchingPaths}

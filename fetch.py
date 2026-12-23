@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
+import subprocess
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -25,5 +26,9 @@ if __name__ == "__main__":
         results = dict(zip(terms, pool.map(load, terms)))
     if not any(results.values()):
         raise SystemExit("No records retrieved. Retaining previous deployment.")
+    # Keep unrelated records out of the public snapshot as well as the UI.
+    filtered = subprocess.run(["node", "filter.cjs"], input=json.dumps(results),
+                              text=True, capture_output=True, check=True)
+    results = json.loads(filtered.stdout)
     with open("site/news.json", "w") as output:
         json.dump(dict(checked=datetime.now(timezone.utc).isoformat(), results=results), output)
