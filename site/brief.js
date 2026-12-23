@@ -55,10 +55,11 @@ function brief(row){
   const key = sentences.find(s=>s.length<=190 && topics[topic]?.test(s) &&
     /\b(?:will|would|must|may|can|allows?|increases?|reduces?|requires?|extends?|changes?|establishes?|removes?|proposes?|amends?|revises?|opens?)\b/i.test(s))
   let summary = row.historical ? row.abstract : plainSummary(row,text) || key || title
-  if(summary.length>160 && !key && rule)summary=rule[1]+' · '+title.slice(0,90).replace(/\s+\S*$/,'')+'…'
-  if(summary.length>190)summary=summary.slice(0,185).replace(/\s+\S*$/,'')+'…'
+  // Keep a single sentence. Use the topic instead of cutting a condition in half.
+  summary=summary.split(/(?<=[!?])\s+|(?<!U\.S\.)(?<=\.)\s+(?=[A-Z])/)[0]
+  if(summary.length>125)summary=rule?.[1] || (title.length<=125&&!/[.!?] /.test(title)?title:topic+' policy update')
   let impact = relevant ? rule?.[2] || advice[topic] : 'No clear match to your student profile.'
-  if(kind(row)===2 && relevant)impact='Watch only. '+impact
-  if(row.historical)impact='Background only. Check current guidance before acting.'
+  if(kind(row)===2 && relevant)impact='This proposal alone does not change your options.'
+  if(row.historical)impact='Check current guidance before acting.'
   return {summary,impact,relevant}
 }

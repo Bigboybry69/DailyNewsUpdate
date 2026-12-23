@@ -45,10 +45,29 @@ dialog{margin:auto;width:min(360px,92%)}
 dialog::backdrop{background:#000a}
 #more{width:100%}
 @media(max-width:540px){nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{font-size:13px}header button{padding:0 9px}article{padding:12px}nav button:last-child{white-space:normal}}
+body{max-width:920px;padding:0 5% 40px;line-height:1.6;letter-spacing:.015em}
+header{margin:0;height:76px}
+strong,h1,#heading{font-family:Georgia,serif;letter-spacing:normal}
+strong{font-size:26px}
+section{border-radius:22px;background:linear-gradient(90deg,#071828ec,#09182a38),url(sky.svg) right center/cover;height:clamp(150px,23vw,220px);display:flex;flex-direction:column;justify-content:end;padding:5%}
+#date{color:#fff3db}
+h1{font-size:clamp(32px,6vw,54px);line-height:1.2;font-weight:400;color:white}
+section p{color:#eef4ff;margin:4px 0 0}
+button{border-radius:30px;background:transparent;border-color:#46556a}
+button[aria-pressed=true]{background:#f8deb9;color:#182332}
+nav{display:flex;gap:6px}
+nav button{flex:auto;padding:0 11px;font-size:14px}
+#heading{font-size:23px}
+article{border-radius:18px;padding:18px;margin:14px 0;background:#142132}
+article h3{font:600 19px/1.5 system-ui;letter-spacing:.01em;margin:12px 0;overflow-wrap:anywhere}
+article .impact{padding:12px 14px;border-radius:12px;color:#dcf6ed;background:#193935;font-size:17px;line-height:1.6;margin:12px 0}
+article small{display:block;font-size:14px}
+article .row b{color:#ffdaac;font-size:18px}
+article .row a{font-size:15px;color:#a9d8ff}
 </style>
 <header><img src="icon.png" alt=""><strong>Newsly</strong><button id="saved">Saved</button><button id="refresh">Refresh</button></header>
-<div id="date"></div><h1>Immigration watch</h1>
-<p>Taiwan · U.S. student edition</p>
+<section><div id="date"></div><h1>Visa updates</h1>
+<p>Taiwan · U.S. student edition</p></section>
 <nav aria-label="Visa category"></nav>
 <main>
 <div class="row"><b id="heading">Last 30 days</b>
@@ -57,10 +76,7 @@ dialog::backdrop{background:#000a}
 <div id="list"></div>
 <button id="more" hidden>More updates</button>
 <details id="guide"></details>
-<details><summary>What’s confirmed?</summary>
-<p>Final published means the agency issued a rule. Its stated start date can change. A passed date alone cannot confirm enforcement.</p>
-<p>Proposed means the proposal itself does not change your obligations. A suspension notice may cover only part of a rule. Unconfirmed means the legal effect needs checking.</p>
-<p>Newsly searches Federal Register documents. It can miss court orders, legislation, visa bulletins and agency alerts. Confirm your case with your school or immigration counsel.</p></details>
+<details><summary>What’s confirmed?</summary><p>A proposal can change. A final rule may still be delayed or blocked. Check the source before acting.</p></details>
 </main>
 <footer><button id="scope">All records</button><button id="install">Add to iPhone</button></footer>
 <dialog id="help"><h2>Add to iPhone</h2><p>Open Newsly in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add.</p><form method="dialog"><button>Close</button></form></dialog>

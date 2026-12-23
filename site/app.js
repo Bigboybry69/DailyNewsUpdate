@@ -15,7 +15,7 @@ const guides = {
 }
 guides['Immigration law']=['Immigration policy','Check agency alerts for changes that affect multiple visa categories.',{'USCIS alerts':uscis+'newsroom/alerts','Federal Register':'https://www.federalregister.gov/'}]
 let missingTopics=[]
-let everything=false, limit=5
+let everything=false, limit=3
 let category='All', saved=false, records=[], info='', busy=false
 const bookmarks=JSON.parse(localStorage.getItem('visa-saved')||'[]')
 function add(parent,tag,text){
@@ -49,23 +49,23 @@ function policy(row,today){
 }
 function render(){
   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
-  const cutoff=new Date(Date.parse(today)-29*86400000).toISOString().slice(0,10)
+  const cutoff=new Date(Date.parse(today)-6*86400000).toISOString().slice(0,10)
   const compact=!saved&&!everything
   $('#saved').ariaPressed=String(saved)
   $('nav').replaceChildren()
   for(const name in guides){
     const button=add($('nav'),'button',name)
     button.ariaPressed=String(category===name)
-    button.onclick=()=>{category=name;limit=5;render()}
+    button.onclick=()=>{category=name;limit=3;render()}
   }
   const [title,body,links]=guides[category]
   const guide=$('#guide')
   guide.replaceChildren()
   add(guide,'summary',title+' & links')
-  add(guide,'p',body)
+  if(category!=='All')add(guide,'p',body)
   for(const [label,url] of Object.entries(links))link(guide,label,url)
-  $('#heading').textContent=saved?'Saved':everything?'All records':'Last 30 days'
-  $('#status').textContent=saved?'Saved copies may be outdated.':info
+  $('#heading').textContent=saved?'Saved':everything?'All records':'For you'
+  $('#status').textContent=saved?'Saved copies may be outdated.':everything?info.replace('Last 7 days · ',''):info
   $('#scope').hidden=saved
   $('#scope').textContent=everything?'Recent updates':'All records'
   const list=$('#list')
@@ -80,16 +80,22 @@ function render(){
     if(filter && filter!==status[0])continue
     const item=brief(row)
     if(compact && (!item.relevant || row.historical || ![row.publication_date,row.effective_on,row.comments_close_on].some(d=>d>=cutoff&&d<=today)))continue
+    if(compact && category==='All'){
+      if(!paths.some(t=>t!=='Immigration law' && topics[t]?.test(row.title+' '+(row.abstract||''))))continue
+      if(/collection|information request|comment request|routine review|OMB approval|petition for exemption|privacy act/i.test(row.title))continue
+      if(!paths.some(t=>t!=='Immigration law' && topics[t]?.test(row.title)) &&
+         !/cap.gap|wage|work authorization|duration of status|labor certification|training|lottery/i.test(row.title))continue
+    }
     candidates.push({row,status,item,paths})
   }
   if(compact && category==='All'){
-    const first=[],rest=[]
+    const top=[]
     for(const entry of candidates){
-      const fresh=entry.paths.some(p=>!shown.has(p))
-      ;(fresh?first:rest).push(entry)
-      entry.paths.forEach(p=>shown.add(p))
+      if(entry.paths.every(t=>shown.has(t)))continue
+      entry.paths.forEach(t=>shown.add(t))
+      top.push(entry)
     }
-    candidates.splice(0,candidates.length,...first,...rest)
+    candidates.splice(0,candidates.length,...top)
   }
   for(const {row,status,item} of candidates.slice(0,limit)){
     const article=add(list,'article','')
@@ -103,15 +109,12 @@ function render(){
     if(kind(row)===1)lines.push(row.effective_on?'Listed start '+date(row.effective_on):'Start date unverified')
     if(row.comments_close_on)lines.push((row.comments_close_on<today?'Comment deadline ':'Comments due ')+date(row.comments_close_on))
     add(article,'small',lines.join(' · '))
-    if(status[0]===1 && !(row.effective_on>today))add(article,'p','Current enforcement unverified.')
-    if(status[0]===3)add(article,'p','Check scope and duration in the notice.')
-    add(article,'p','For you · '+item.impact)
-    const details=add(article,'details','')
-    add(details,'summary','Details & source')
-    add(details,'h4',row.title)
-    if(row.abstract)add(details,'p',row.abstract)
-    if(row.dates)add(details,'p',row.dates)
-    const bottom=add(details,'div','')
+    if(status[0]===1 && !(row.effective_on>today))add(article,'small','Enforcement unverified')
+    const impact=add(article,'p','')
+    impact.className='impact'
+    add(impact,'b','For you · ')
+    impact.append(item.impact)
+    const bottom=add(article,'div','')
     bottom.className='row'
     link(bottom,'Federal Register',row.html_url)
     const index=bookmarks.findIndex(b=>b.html_url===row.html_url)
@@ -122,11 +125,9 @@ function render(){
       render()
     }
   }
-  $('#more').hidden=candidates.length<=limit
-  if(compact&&!filter){
-    const quiet=Object.keys(queries).filter(t=>(category==='All'||t===category)&&
-      !missingTopics.includes(t)&&!candidates.some(c=>c.paths.includes(t)))
-    if(quiet.length)add(list,'p','No recent matches · '+quiet.join(', '))
+  $('#more').hidden=compact||candidates.length<=limit
+  if(compact&&!candidates.length&&records.length&&!filter){
+    add(list,'p','No matching updates in the last 7 days.')
   }
   if(!list.children.length)add(list,'p',saved?'No saved updates here.':!records.length?'Check the official links below.':'No matches for this filter.')
 }
@@ -165,7 +166,7 @@ function show(data){
   }
   records=[...rows.values()].sort((a,b)=>b.publication_date.localeCompare(a.publication_date))
   const checked=new Date(data.checked)
-  info=(Date.now()-checked>86400000?'Older snapshot · ':'')+'Federal Register checked '+checked.toLocaleString()+(missing.length?' · Unavailable: '+missing.join(', '):'')
+  info=(Date.now()-checked>86400000?'Older snapshot · ':'')+'Last 7 days · Checked '+checked.toLocaleDateString()+(missing.length?' · Unavailable: '+missing.join(', '):'')
   render()
   return true
 }
@@ -191,9 +192,9 @@ async function refresh(manual=false){
 }
 $('#install').onclick=()=>$('#help').showModal()
 $('#saved').onclick=()=>{saved=!saved;render()}
-$('#scope').onclick=()=>{everything=!everything;limit=5;render()}
-$('#more').onclick=()=>{limit+=5;render()}
-$('select').onchange=()=>{limit=5;render()}
+$('#scope').onclick=()=>{everything=!everything;limit=3;render()}
+$('#more').onclick=()=>{limit+=3;render()}
+$('select').onchange=()=>{limit=3;render()}
 $('#refresh').onclick=()=>refresh(true)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 refresh()
