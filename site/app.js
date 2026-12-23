@@ -13,7 +13,6 @@ const guides = {
   'DV Lottery':['Diversity Visa entry & results','Check the specific program year for Taiwan eligibility and entry dates. Eligibility generally depends on birthplace. Keep your confirmation number private and check selection through the official portal. Selection does not guarantee a visa.',
     {'Yearly instructions':state+'immigrate/diversity-visa-program-entry/diversity-visa-instructions.html','Entry & status':'https://dvprogram.state.gov/'}]
 }
-guides['Immigration law']=['Immigration policy','Check agency alerts for changes that affect multiple visa categories.',{'USCIS alerts':uscis+'newsroom/alerts','Federal Register':'https://www.federalregister.gov/'}]
 let missingTopics=[]
 let everything=false, limit=3
 let category='All', saved=false, records=[], info='', busy=false
@@ -63,28 +62,23 @@ function render(){
   add(guide,'summary',title+' & links')
   if(category!=='All')add(guide,'p',body)
   for(const [label,url] of Object.entries(links))link(guide,label,url)
-  $('#heading').textContent=saved?'Saved':everything?'All records':'Latest'
+  $('#heading').textContent=saved?'Saved':everything?'More matches':'Latest'
   $('#status').textContent=saved?'Saved copies may be outdated.':info
   $('#scope').hidden=saved
-  $('#scope').textContent=everything?'Latest':'All records'
+  $('#scope').textContent=everything?'Latest':'More matches'
   const list=$('#list')
   list.replaceChildren()
   const filter=$('select').selectedIndex
   const shown=new Set()
   const candidates=[]
-  for(const row of saved?bookmarks:records){
-    const paths=row.topic.split(' · ')
+  for(const source of saved?bookmarks:records){
+    const paths=matchingPaths(source)
+    if(!paths.length)continue
+    const row={...source,topic:paths.join(' · ')}
     if(category!=='All'&&!paths.includes(category))continue
     const status=policy(row,today)
     if(filter && filter!==status[0])continue
     const item=brief(row)
-    if(compact && (!item.relevant || row.historical))continue
-    if(compact && category==='All'){
-      if(!paths.some(t=>t!=='Immigration law' && topics[t]?.test(row.title+' '+(row.abstract||''))))continue
-      if(/collection|information request|comment request|routine review|OMB approval|petition for exemption|privacy act/i.test(row.title))continue
-      if(!paths.some(t=>t!=='Immigration law' && topics[t]?.test(row.title)) &&
-         !/cap.gap|wage|work authorization|duration of status|labor certification|training|lottery/i.test(row.title))continue
-    }
     candidates.push({row,status,item,paths})
   }
   let visible=candidates.slice(0,limit)
@@ -156,7 +150,7 @@ function render(){
   }
   if(!list.children.length)add(list,'p',saved?'No saved updates here.':!records.length?'Check the official links below.':'No matches for this filter.')
 }
-const queries={'F-1':'"F-1" "student"','H-1B':'"H-1B"','EB-3':'"EB-3"','DV Lottery':'"diversity visa"','Immigration law':'"immigration" "nonimmigrant"'}
+const queries={'F-1':'"F-1" "student"','H-1B':'"H-1B"','EB-3':'"EB-3"','DV Lottery':'"diversity visa"','CPT':'"curricular practical training"','PERM':'"permanent labor certification"'}
 async function get(url){
   const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)})
   if(!res.ok)throw Error(res.status)
@@ -185,10 +179,6 @@ function show(data){
   }
   if(missing.length===Object.keys(queries).length)return false
   missingTopics=missing
-  for(const row of rows.values()){
-    const matches=Object.keys(topics).filter(t=>topics[t].test(row.title+' '+(row.abstract||'')))
-    if(matches.length)row.topic=matches.length>1?matches.filter(t=>t!=='Immigration law').join(' · '):matches[0]
-  }
   records=[...rows.values()].sort((a,b)=>b.publication_date.localeCompare(a.publication_date))
   const checked=new Date(data.checked)
   info=(Date.now()-checked>86400000?'Older snapshot · ':'')+'Federal Register checked '+checked.toLocaleDateString()+(missing.length?' · Unavailable: '+missing.join(', '):'')

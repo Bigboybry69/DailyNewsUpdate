@@ -21,7 +21,7 @@ with sync_playwright() as playwright:
     def record(title, kind, effective=None):
         return dict(title=title, publication_date=today, effective_on=effective,
                     type=kind, html_url='https://www.federalregister.gov/'+title.split()[-1])
-    items = [record('Example H-1B','Proposed Rule'), record('Student visa status F-1','Rule',today),
+    items = [record('Example registration H-1B','Proposed Rule'), record('Student visa status F-1','Rule',today),
              record('Labor certification EB-3','Rule','2099-01-01'),
              record('Suspension of diversity visa issuance','Notice'),
              record('Nonimmigrant visa guidance','Notice'),record('Fishing restrictions','Notice')]
@@ -43,12 +43,17 @@ with sync_playwright() as playwright:
     assert page.locator('article').count()==3
     page.click('#scope')
     page.click("#more")
-    assert page.locator('article').count()==6
+    assert page.locator('article').count()==4
+    assert 'Fishing' not in page.inner_text('#list')
+    assert 'Nonimmigrant visa guidance' not in page.inner_text('#list')
+    assert page.evaluate("matchingPaths({title:'Curricular Practical Training for students'})")==['F-1']
+    assert page.evaluate("matchingPaths({title:'Permanent labor certification program'})")==['EB-3']
+    assert not page.evaluate("matchingPaths({title:'H-1B registration information collection'})")
     assert 'Suspension notice' in page.inner_text('#list')
     page.click('#scope')
     for width in [320,375,430,1100]:
         page.set_viewport_size({'width':width,'height':812})
-        for topic in ['F-1','H-1B','EB-3','DV Lottery','Immigration law']:
+        for topic in ['F-1','H-1B','EB-3','DV Lottery']:
             page.get_by_role('button', name=topic, exact=True).click()
             assert page.locator('article').count()==1, topic
             assert page.evaluate('document.documentElement.scrollWidth')==width
@@ -59,7 +64,7 @@ with sync_playwright() as playwright:
     page.click('article button')
     page.reload()
     page.click('#saved')
-    assert 'Example H-1B' in page.inner_text('#list')
+    assert 'Example registration H-1B' in page.inner_text('#list')
     page.click('article button')
     assert not page.locator('article').count()
     browser.close()

@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 terms = {"F-1": '"F-1" "student"', "H-1B": '"H-1B"',
-         "EB-3": '"EB-3"', "DV Lottery": '"diversity visa"', "Immigration law": '"immigration" "nonimmigrant"'}
+         "EB-3": '"EB-3"', "DV Lottery": '"diversity visa"', "CPT": '"curricular practical training"', "PERM": '"permanent labor certification"'}
 fields = "title abstract html_url type publication_date effective_on comments_close_on dates".split()
 
 def load(topic):

@@ -1,26 +1,43 @@
 // Match only explicit references. A search hit alone may just be a footnote.
 const topics = {
-  "Immigration law": /nonimmigrant (visa|student|worker)|employment.based immigration|student visa/i,
-  'F-1': /student.{0,35}F-1\b|\bf[- ]?1\b.{0,40}(?:student|visa|nonimmigrant|status)|optional practical training|stem opt|curricular practical training|cap[- ]gap|duration of status.{0,120}student/i,
+  'F-1': /\bf[- ]?1\b(?!.{0,3}(?:aircraft|racing))|curricular practical training|optional practical training|stem opt|cap[- ]gap|duration of status.{0,120}student/i,
   'H-1B': /\bh[- ]?1b\b|specialty occupation/i,
-  'EB-3': /\beb[- ]?3\b|employment.based third preference|permanent labor certification|immigrant petition for alien workers/i,
+  'EB-3': /\beb[- ]?3\b|employment.based third preference|permanent labor certification|immigrant petition for alien workers|\bPERM\b.{0,50}(?:labor|certification)|\bI-140\b/i,
   'DV Lottery': /diversity (?:immigrant )?visa|\bdv[- ]?20\d\d\b/i
 }
+// Match the subject of the document, not the search that returned it.
+function matchingPaths(row){
+  const title=row.title||''
+  const text=title+' '+(row.abstract||'')
+  if(row.historical || /collection|information request|comment request|routine review|OMB approval|petition for exemption|privacy act|paperwork reduction|meeting of|sanctions|severe economic hardship|special student relief|suspension of employment authorization requirements|emergency employment authorization|temporary protected status|kindergarten|elementary school|secondary school/i.test(title))return []
+  if(/(?:citizens?|nationals?|residents?) of |students? from /i.test(title) && !/taiwan/i.test(title))return []
+  const matches=Object.keys(topics).filter(t=>topics[t].test(text))
+  return matches.filter(t=>{
+    const direct=topics[t].test(title)
+    if(t==='F-1')return (direct || /student|training|duration of status|cap.gap/i.test(title)) &&
+      /curricular practical training|optional practical training|stem opt|cap.gap|student status|student visa|employment|I-20|SEVIS|duration of status|period of admission|work authorization|travel|reentry|program extension|change of status|student.{0,30}(?:CPT|OPT)\b/i.test(text)
+    if(t==='H-1B')return (direct || /prevailing wage|specialty occupation|cap.gap|petition fees/i.test(title)) &&
+      /selection|registr|petition|specialty occupation|wage|cap\b|lottery|fee|eligibility|change of status|moderniz|filing/i.test(text)
+    if(t==='EB-3')return direct || /prevailing wage|labor certification|priority date|visa bulletin|adjustment of status/i.test(title)
+    return direct || /lottery|entrant/i.test(title)
+  })
+}
 const actions = [
-  [/cap[- ]gap/i,'Coverage between OPT and H-1B','If your employer filed for a change of status, ask your school whether you can keep working after OPT.'],
+  [/curricular practical training|\bCPT\b/i,'CPT authorization','Check your I-20 for the approved employer, dates and hours.'],
+  [/cap[- ]gap/i,'Coverage between OPT and H-1B','Ask your school about work authorization before CPT ends.'],
   [/duration of status|fixed (?:time )?period of admission/i,'Length of student stays','Check your I-94 with your school before planning a program extension or travel.'],
-  [/stem opt|science, technology, engineering, and mathematics/i,'STEM OPT eligibility','If you want extra work time, ask your school to check the degree code on your I-20.'],
-  [/optional practical training|employment authorization document/i,'Work permit timing','If you’re planning a job start, confirm your authorized dates with your school first.'],
-  [/weighted selection|wage.based selection/i,'How H-1B entries are chosen','If you need sponsorship, ask your employer how the offered wage affects selection.'],
+  [/stem opt|science, technology, engineering, and mathematics/i,'STEM OPT eligibility','Ask your school if your graduate degree qualifies for another STEM extension.'],
+  [/optional practical training|employment authorization document/i,'Work permit timing','Ask your school how full-time CPT affects OPT at this degree level.'],
+  [/weighted selection|wage.based selection/i,'How H-1B entries are chosen','Ask your employer how the offered wage affects selection.'],
   [/prevailing wage|wage levels/i,'Pay requirements for sponsorship','Ask your sponsor to check the wage for your role and work location before filing.'],
   [/passport/i,'Passport requirements','Before entering the lottery, check which passport details this year’s instructions require.'],
-  [/labor certification/i,'Employer sponsorship paperwork','If you have an EB-3 sponsor, ask when your labor certification expires and when they plan to file.']
+  [/labor certification/i,'Employer sponsorship paperwork','Ask your employer which PERM step this affects.']
 ]
 const advice = {
   "Immigration law":"Check which visa categories the agency names before changing plans.",
   'F-1':'Ask your school if this affects your I-20, travel plans or permission to work.',
-  'H-1B':'If you need sponsorship after graduation, ask your employer which filing cycle this covers.',
-  'EB-3':'If you have a sponsor, check your priority date against the monthly Visa Bulletin.',
+  'H-1B':'Check the next registration window and advanced degree eligibility with your employer.',
+  'EB-3':'Ask your sponsor whether this affects your filing timeline.',
   'DV Lottery':'If born in Taiwan, check eligibility and entry dates for this lottery year before applying.'
 }
 function plainSummary(row,text){
@@ -42,11 +59,7 @@ function plainSummary(row,text){
 }
 function brief(row){
   const text = (row.title+' '+(row.abstract||'')).replace(/\s+/g,' ')
-  const matches = Object.keys(topics).filter(t=>topics[t].test(text))
-  const topic = matches.find(t=>t!=="Immigration law" && topics[t].test(row.title)) || matches.find(t=>t!=="Immigration law") || matches[0] || row.topic.split(' · ')[0]
-  const procedural = /agency information collection|paperwork reduction act|extension of a currently approved collection|emergency employment authorization for|severe economic hardship|suspension of employment authorization requirements|sanctions|meeting of|privacy act of 1974/i.test(row.title)
-  const foreignRelief = /(?:citizens|nationals|residents|citizen|national) of |(?:F-1|nonimmigrant) students? from /i.test(text) && !/taiwan/i.test(text)
-  const relevant = row.historical || (matches.length && !procedural && !foreignRelief)
+  const topic = row.topic.split(' · ')[0]
   const rule = actions.find(([pattern,label])=>pattern.test(text) &&
     (!label.startsWith('Passport') || topic==='DV Lottery') &&
     (!label.startsWith('Employer') || topic==='EB-3'))
@@ -58,8 +71,8 @@ function brief(row){
   // Keep a single sentence. Use the topic instead of cutting a condition in half.
   summary=summary.split(/(?<=[!?])\s+|(?<!U\.S\.)(?<=\.)\s+(?=[A-Z])/)[0]
   if(summary.length>125)summary=rule?.[1] || (title.length<=125&&!/[.!?] /.test(title)?title:topic+' policy update')
-  let impact = relevant ? rule?.[2] || advice[topic] : 'No clear match to your student profile.'
-  if(kind(row)===2 && relevant)impact='This proposal alone does not change your options.'
+  let impact = rule?.[2] || advice[topic]
+  if(kind(row)===2)impact='This proposal alone does not change your options.'
   if(row.historical)impact='Check current guidance before acting.'
-  return {summary,impact,relevant}
+  return {summary,impact}
 }
