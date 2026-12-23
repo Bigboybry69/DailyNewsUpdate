@@ -48,6 +48,7 @@ function policy(row,today){
 }
 function render(){
   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+  renderPolicies(today)
   const compact=!saved&&!everything
   $('#saved').ariaPressed=String(saved)
   $('nav').replaceChildren()
@@ -152,6 +153,8 @@ function render(){
   if(!list.children.length)add(list,'p',saved?'No saved updates here.':!records.length?'Check the official links below.':'No matches for this filter.')
 }
 const queries={'F-1':'"F-1" "student"','H-1B':'"H-1B"','EB-3':'"EB-3"','DV Lottery':'"diversity visa"','CPT':'"curricular practical training"','PERM':'"permanent labor certification"'}
+Object.assign(queries,{Selection:'"weighted selection" "H-1B"',Wages:'"prevailing wage" "H-1B"',
+  Stay:'"duration of status" "student"',OPT:'"optional practical training" "fee"'})
 async function get(url){
   const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)})
   if(!res.ok)throw Error(res.status)
@@ -196,6 +199,7 @@ async function refresh(manual=false){
   render()
   let snapshot={}
   try{snapshot=await get('news.json')}catch{}
+  bulletin=snapshot.bulletin||null
   const loaded=show(snapshot)
   if(manual||!loaded||Date.now()-Date.parse(snapshot.checked)>3600000||Object.keys(queries).some(t=>!snapshot.results?.[t])){
     if(!show(await direct())){

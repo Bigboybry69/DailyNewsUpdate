@@ -10,6 +10,8 @@ with sync_playwright() as playwright:
     page.route(api, lambda route: route.abort())
     page.goto("http://localhost:3000/")
     page.wait_for_selector("#refresh:enabled")
+    assert page.locator('#policies tbody tr').count()==9
+    assert page.locator('#policies td span').all_inner_texts()==['Unverified']*9
     assert 'unavailable' in page.inner_text('#status')
     assert not page.locator('article').count()
     assert page.title() == 'Newsly'
@@ -32,6 +34,12 @@ with sync_playwright() as playwright:
     page.click('#refresh')
     page.wait_for_selector('.proposal')
     assert page.locator('article').count()==3
+    assert 'Suspension notice' in page.inner_text('#policies')
+    assert page.evaluate('''() => {
+        bulletin={month:'January 2026',url:'https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin/2026/visa-bulletin-for-january-2026.html'}
+        render()
+        return document.querySelector('#policies').innerText.includes('January 2026')
+    }''')
     assert 'Enforcement unverified' in page.inner_text('#list')
     assert 'Final · scheduled' in page.inner_text('#list')
     assert page.inner_text('.event')=='Scheduled start · Jan 1, 2099'
@@ -55,6 +63,7 @@ with sync_playwright() as playwright:
         page.set_viewport_size({'width':width,'height':812})
         for topic in ['F-1','H-1B','EB-3','DV Lottery']:
             page.get_by_role('button', name=topic, exact=True).click()
+            assert page.locator('#policies tbody tr').count()=={'F-1':3,'H-1B':4,'EB-3':2,'DV Lottery':1}[topic]
             assert page.locator('article').count()==1, topic
             assert page.evaluate('document.documentElement.scrollWidth')==width
     page.get_by_role('button',name='All',exact=True).click()

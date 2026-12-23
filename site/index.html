@@ -65,12 +65,26 @@ article small{display:block;font-size:14px}
 article .row b{color:#ffdaac;font-size:18px}
 article .row a{font-size:15px;color:#a9d8ff}
 h2{font:700 23px Georgia;margin:24px 0 8px}.event{color:#a9d8ff;font-weight:650;margin-top:10px}
+#policies{margin:12px 0 18px;border:1px solid #2d3a4e;border-radius:16px;padding:0 14px;background:#111c2a}
+#policies summary{font-size:17px;padding:14px 0;color:#ffdaac}
+table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
+th,td{padding:9px 0;border-top:1px solid #2d3a4e;overflow-wrap:anywhere;font-size:14px}
+th{width:52%}
+th a{padding:4px 10px 4px 0;font-size:15px;font-weight:500}
+td span{display:inline-block}
+td small{display:block;margin:4px 0 0;font-size:12px}
+#policies p{margin:10px 0 14px}
 </style>
 <header><img src="icon.png" alt=""><strong>Newsly</strong><button id="saved">Saved</button><button id="refresh">Refresh</button></header>
 <section><div id="date"></div><h1>Visa updates</h1>
 <p>Taiwan · U.S. student edition</p></section>
 <nav aria-label="Visa category"></nav>
 <main>
+<details id="policies" open>
+<summary>Overall policy status</summary>
+<table aria-label="Overall policy status"><thead><tr><th>Policy</th><th>Latest status</th></tr></thead><tbody></tbody></table>
+<p>Tap a policy to check its source. Publication alone doesn’t confirm enforcement or court rulings.</p>
+</details>
 <div class="row"><b id="heading">Latest</b>
 <select aria-label="Policy status"><option>All statuses</option><option>Final published</option><option>Proposed</option><option>Suspension notice</option><option>Unconfirmed</option></select></div>
 <p id="status" role="status"></p>
@@ -81,4 +95,4 @@ h2{font:700 23px Georgia;margin:24px 0 8px}.event{color:#a9d8ff;font-weight:650;
 </main>
 <footer><button id="scope">More matches</button><button id="install">Add to iPhone</button></footer>
 <dialog id="help"><h2>Add to iPhone</h2><p>Open Newsly in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add.</p><form method="dialog"><button>Close</button></form></dialog>
-<script src="brief.js?v=profile3"></script><script src="app.js?v=profile3"></script></html>
+<script src="brief.js?v=profile3"></script><script src="policies.js?v=1"></script><script src="app.js?v=policy1"></script></html>
