@@ -19,6 +19,7 @@ const archive = [
   ['EB-3','2007-05-17','2007-07-16','Labor certification validity','Labor Department rules introduced a 180-day filing window for newly approved permanent labor certifications used in immigrant petitions.','72-FR-27904'],
   ['DV Lottery','2019-06-05','2019-06-05','Historical DV passport requirement','The State Department introduced a passport requirement for many entrants. A court later vacated this rule. Check this year’s instructions for current requirements.','84-FR-25989']
 ].map(([topic,publication_date,effective_on,title,abstract,id])=>({topic,publication_date,effective_on,title,abstract,html_url:'https://www.federalregister.gov/citation/'+id,type:'Rule',historical:true}))
+let everything=false, limit=3
 let category='All', saved=false, records=[], info='', busy=false
 const bookmarks=JSON.parse(localStorage.getItem('visa-saved')||'[]')
 function add(parent,tag,text){
@@ -45,24 +46,29 @@ function render(){
   for(const name in guides){
     const button=add($('nav'),'button',name)
     button.ariaPressed=String(category===name)
-    button.onclick=()=>{category=name;render()}
+    button.onclick=()=>{category=name;limit=3;render()}
   }
   const [title,body,links]=guides[category]
   const guide=$('#guide')
   guide.replaceChildren()
-  add(guide,'h3',title)
+  add(guide,'summary',title+' & links')
   add(guide,'p',body)
   for(const [label,url] of Object.entries(links)) link(guide,label,url)
-  $('#heading').textContent=saved?'Saved updates':'Policy tracker'
+  $('#heading').textContent=saved?'Saved updates':everything?'All records':'For you'
   $('#status').textContent=saved?'Saved copies can become outdated. Check the original source.':info
   const list=$('#list')
   list.replaceChildren()
+  $('#scope').hidden=saved
+  $('#scope').textContent=everything?'Back to For you':'Show all records'
   const seen=new Set()
   const type=$('select').selectedIndex
   for(const row of saved?bookmarks:records){
     if(category!=='All' && !row.topic.split(' · ').includes(category))continue
     if(type && type!==kind(row) || seen.has(row.html_url))continue
+    const item=brief(row)
+    if(!saved && !everything && !item.relevant)continue
     seen.add(row.html_url)
+    if(seen.size>limit)continue
     const article=add(list,'article','')
     const top=add(article,'div','')
     top.className='top'
@@ -70,20 +76,23 @@ function render(){
     const badge=add(top,'span',['','Final rule','Proposed rule','Notice / other'][k])
     badge.className=['','tag','tag proposal','tag notice'][k]
     add(top,'small',row.topic+(row.historical?' · Archive':''))
-    add(article,'h3',row.title)
+    add(article,'h3',item.summary)
+    const impact=add(article,'p','')
+    impact.className='impact'
+    add(impact,'b','For you · ')
+    impact.append(item.impact)
     const lines=['Published '+date(row.publication_date)]
     if(k===1)lines.push(row.effective_on?'Stated effective date '+date(row.effective_on):'Effective date — check source')
     if(row.comments_close_on)lines.push('Comments due '+date(row.comments_close_on))
     add(article,'p',lines.join(' · ')).className='dates'
-    if(row.abstract)add(article,'p',row.abstract)
-    if(row.dates){
-      const details=add(article,'details','')
-      add(details,'summary','Full dates from the agency')
-      add(details,'p',row.dates)
-    }
     const bottom=add(article,'div','')
-    bottom.className='top'
-    link(bottom,'Federal Register',row.html_url)
+    bottom.className='bottom'
+    const details=add(bottom,'details','')
+    add(details,'summary','Details & source')
+    add(details,'h4',row.title)
+    if(row.abstract)add(details,'p',row.abstract)
+    if(row.dates)add(details,'p',row.dates)
+    link(details,'Federal Register',row.html_url)
     const index=bookmarks.findIndex(b=>b.html_url===row.html_url)
     add(bottom,'button',index<0?'Save':'Unsave').onclick=()=>{
       if(index<0)bookmarks.unshift(row)
@@ -92,7 +101,8 @@ function render(){
       render()
     }
   }
-  if(!seen.size)add(list,'p',saved?'No saved documents match this view.':'No matching documents in this edition. Check the agency links above.')
+  $('#more').hidden=seen.size<=limit
+  if(!seen.size)add(list,'p',saved?'No saved documents match this view.':'No matches in this view. Try all records or check the agency links below.')
 }
 const queries={'F-1':'"F-1" "student"','H-1B':'"H-1B"','EB-3':'"EB-3"','DV Lottery':'"diversity visa"'}
 async function get(url){
@@ -150,7 +160,9 @@ async function refresh(manual=false){
 }
 $('#install').onclick=()=>$('#help').showModal()
 $('#saved').onclick=()=>{saved=!saved;render()}
-$('select').onchange=render
+$('#scope').onclick=()=>{everything=!everything;limit=3;render()}
+$('#more').onclick=()=>{limit+=3;render()}
+$('select').onchange=()=>{limit=3;render()}
 $('#refresh').onclick=()=>refresh(true)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 refresh()

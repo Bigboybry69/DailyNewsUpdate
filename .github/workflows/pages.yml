@@ -1,4 +1,4 @@
-name: Refresh Visa Brief
+name: Refresh Newsly
 on:
   workflow_dispatch:
   push:

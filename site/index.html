@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Visa Brief</title>
+<title>Newsly</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -62,17 +62,32 @@ nav{flex-wrap:wrap;gap:6px}
 nav button{padding:0 12px}
 @media(max-width:600px){nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:0 4px}nav button:last-child{grid-column:1/-1}h2{font-size:23px}select{font-size:16px}header button{font-size:13px;padding:0 10px}}
 </style>
-<header><img src="icon.png" alt=""><strong>Visa Brief</strong><button id="saved">Saved</button><button id="refresh">Refresh</button></header>
+<style>
+/* short cards */
+section{height:clamp(130px,20vw,200px)}
+#guide{margin:20px 0 0;padding:6px 15px}
+article{background:white;border:1px solid #dde4e4;border-radius:16px;margin:12px 0;padding:16px}
+article h3{font:600 18px/1.35 system-ui;overflow-wrap:anywhere}
+article .impact{background:#eaf4f0;border-radius:10px;padding:12px;color:#164c45;margin:12px 0;font-size:15px}
+article .dates,#status{font-size:12px;line-height:1.5;margin:10px 0}
+article details{flex:1;min-width:0;overflow-wrap:anywhere}
+article summary{min-height:44px;color:#006358}
+article .bottom{align-items:flex-start;display:flex;gap:8px}
+#scope,#more{margin:4px 6px 4px 0}
+</style>
+<header><img src="icon.png" alt=""><strong>Newsly</strong><button id="saved">Saved</button><button id="refresh">Refresh</button></header>
 <section><div id="date"></div><h1>Visa updates</h1><div>Taiwan · U.S. student edition</div></section>
 <nav aria-label="Visa category"></nav>
-<aside id="guide"></aside>
+
 <main>
 <div class="top"><h2 id="heading">Policy tracker</h2>
 <select aria-label="Document type"><option>All documents</option><option>Final rules</option><option>Proposals</option><option>Notices</option></select></div>
 <p id="status" role="status"></p>
-<details><summary>How to read the dates</summary><p>Publication is when a document appears in the Federal Register. A proposed rule invites review and can change. A final rule lists when provisions are intended to take effect. Later changes, delays or court orders can affect enforcement. Notices can include important deadlines. Check the original document and current agency guidance before acting.</p></details>
-<div id="list"></div></main>
-<p>Keyword matches may include unrelated documents and miss agency announcements, court orders or legislation. Check your school's international office or an immigration lawyer for advice on your situation.</p>
-<footer>Visa Brief<button id="install">Add to iPhone</button></footer>
+<div id="list"></div>
+<button id="more" hidden>More updates</button>
+<button id="scope">Show all records</button>
+<details id="guide"></details>
+<details><summary>How Newsly works</summary><p>Newsly picks short excerpts and suggests next steps by topic. It can miss updates or misread who qualifies. Proposals can change. A final rule’s published date may differ from its effective date, and courts or later rules can delay it. Verify with the agency or your school before acting.</p></details></main>
+<footer>Newsly<button id="install">Add to iPhone</button></footer>
 <dialog id="help"><h2>Add to iPhone</h2><p>Open this page in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add.</p><form method="dialog"><button>Close</button></form></dialog>
-<script src="app.js"></script></html>
+<script src="brief.js"></script><script src="app.js"></script></html>
