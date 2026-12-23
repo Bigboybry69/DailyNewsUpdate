@@ -49,7 +49,6 @@ function policy(row,today){
 }
 function render(){
   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
-  const cutoff=new Date(Date.parse(today)-6*86400000).toISOString().slice(0,10)
   const compact=!saved&&!everything
   $('#saved').ariaPressed=String(saved)
   $('nav').replaceChildren()
@@ -64,10 +63,10 @@ function render(){
   add(guide,'summary',title+' & links')
   if(category!=='All')add(guide,'p',body)
   for(const [label,url] of Object.entries(links))link(guide,label,url)
-  $('#heading').textContent=saved?'Saved':everything?'All records':'For you'
-  $('#status').textContent=saved?'Saved copies may be outdated.':everything?info.replace('Last 7 days · ',''):info
+  $('#heading').textContent=saved?'Saved':everything?'All records':'Latest'
+  $('#status').textContent=saved?'Saved copies may be outdated.':info
   $('#scope').hidden=saved
-  $('#scope').textContent=everything?'Recent updates':'All records'
+  $('#scope').textContent=everything?'Latest':'All records'
   const list=$('#list')
   list.replaceChildren()
   const filter=$('select').selectedIndex
@@ -79,7 +78,7 @@ function render(){
     const status=policy(row,today)
     if(filter && filter!==status[0])continue
     const item=brief(row)
-    if(compact && (!item.relevant || row.historical || ![row.publication_date,row.effective_on,row.comments_close_on].some(d=>d>=cutoff&&d<=today)))continue
+    if(compact && (!item.relevant || row.historical))continue
     if(compact && category==='All'){
       if(!paths.some(t=>t!=='Immigration law' && topics[t]?.test(row.title+' '+(row.abstract||''))))continue
       if(/collection|information request|comment request|routine review|OMB approval|petition for exemption|privacy act/i.test(row.title))continue
@@ -88,26 +87,51 @@ function render(){
     }
     candidates.push({row,status,item,paths})
   }
-  if(compact && category==='All'){
-    const top=[]
+  let visible=candidates.slice(0,limit)
+  if(compact){
+    // Reserve space for the nearest dates before selecting the latest publications.
+    const upcoming=[]
     for(const entry of candidates){
-      if(entry.paths.every(t=>shown.has(t)))continue
-      entry.paths.forEach(t=>shown.add(t))
-      top.push(entry)
+      const {row}=entry
+      const events=[]
+      if(kind(row)===1 && row.effective_on>today)
+        events.push({day:row.effective_on,label:'Scheduled start'})
+      if(row.comments_close_on>=today)
+        events.push({day:row.comments_close_on,label:'Comments due'})
+      if(events.length){
+        entry.next=events.sort((a,b)=>a.day.localeCompare(b.day))[0]
+        upcoming.push(entry)
+      }
     }
-    candidates.splice(0,candidates.length,...top)
+    upcoming.sort((a,b)=>a.next.day.localeCompare(b.next.day))
+    const latest=[]
+    for(const entry of candidates){
+      if(entry.next)continue
+      if(category==='All' && entry.paths.every(t=>shown.has(t)))continue
+      entry.paths.forEach(t=>shown.add(t))
+      latest.push(entry)
+    }
+    const soon=upcoming.slice(0,latest.length?2:3)
+    visible=[...latest.slice(0,3-soon.length),...soon]
+    if(!latest.length && soon.length)$('#heading').textContent='Coming up'
   }
-  for(const {row,status,item} of candidates.slice(0,limit)){
+  let started=false
+  for(const {row,status,item,next} of visible){
+    if(next&&!started){
+      if(list.children.length)add(list,'h2','Coming up')
+      started=true
+    }
     const article=add(list,'article','')
     const top=add(article,'div','')
     top.className='row'
     add(top,'b',row.topic)
     const badge=add(top,'span',status[1])
     badge.className='tag '+status[2]
+    if(next)add(article,'div',next.label+' · '+date(next.day)).className='event'
     add(article,'h3',item.summary)
     const lines=['Published '+date(row.publication_date)]
-    if(kind(row)===1)lines.push(row.effective_on?'Listed start '+date(row.effective_on):'Start date unverified')
-    if(row.comments_close_on)lines.push((row.comments_close_on<today?'Comment deadline ':'Comments due ')+date(row.comments_close_on))
+    if(kind(row)===1 && next?.label!=='Scheduled start')lines.push(row.effective_on?'Listed start '+date(row.effective_on):'Start date unverified')
+    if(row.comments_close_on && next?.label!=='Comments due')lines.push((row.comments_close_on<today?'Comment deadline ':'Comments due ')+date(row.comments_close_on))
     add(article,'small',lines.join(' · '))
     if(status[0]===1 && !(row.effective_on>today))add(article,'small','Enforcement unverified')
     const impact=add(article,'p','')
@@ -126,8 +150,9 @@ function render(){
     }
   }
   $('#more').hidden=compact||candidates.length<=limit
-  if(compact&&!candidates.length&&records.length&&!filter){
-    add(list,'p','No matching updates in the last 7 days.')
+  if(compact && visible.length && !started){
+    add(list,'h2','Coming up')
+    add(list,'p','No upcoming start dates or comment deadlines in these results.')
   }
   if(!list.children.length)add(list,'p',saved?'No saved updates here.':!records.length?'Check the official links below.':'No matches for this filter.')
 }
@@ -166,7 +191,7 @@ function show(data){
   }
   records=[...rows.values()].sort((a,b)=>b.publication_date.localeCompare(a.publication_date))
   const checked=new Date(data.checked)
-  info=(Date.now()-checked>86400000?'Older snapshot · ':'')+'Last 7 days · Checked '+checked.toLocaleDateString()+(missing.length?' · Unavailable: '+missing.join(', '):'')
+  info=(Date.now()-checked>86400000?'Older snapshot · ':'')+'Federal Register checked '+checked.toLocaleDateString()+(missing.length?' · Unavailable: '+missing.join(', '):'')
   render()
   return true
 }

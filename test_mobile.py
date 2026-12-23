@@ -25,12 +25,22 @@ with sync_playwright() as playwright:
              record('Labor certification EB-3','Rule','2099-01-01'),
              record('Suspension of diversity visa issuance','Notice'),
              record('Nonimmigrant visa guidance','Notice'),record('Fishing restrictions','Notice')]
+    items[2]['publication_date']='2020-01-01'
+    items[1]['publication_date']='2020-02-01'
+    items[3]['publication_date']='2019-01-01'
     page.route(api, lambda route: route.fulfill(json={'results':items}))
     page.click('#refresh')
     page.wait_for_selector('.proposal')
     assert page.locator('article').count()==3
     assert 'Enforcement unverified' in page.inner_text('#list')
     assert 'Final · scheduled' in page.inner_text('#list')
+    assert page.inner_text('.event')=='Scheduled start · Jan 1, 2099'
+    assert page.inner_text('#list h2')=='Coming up'
+    items[0]['comments_close_on']=today
+    page.click('#refresh')
+    page.wait_for_selector('#refresh:enabled')
+    assert page.locator('.event').first.inner_text().startswith('Comments due')
+    assert page.locator('article').count()==3
     page.click('#scope')
     page.click("#more")
     assert page.locator('article').count()==6
